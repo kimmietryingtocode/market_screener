@@ -7,7 +7,13 @@ from app.core import rate_limit
 from app.core.google_auth import verify_google_id_token
 from app.core.security import create_access_token, hash_password, verify_password
 from app.repositories import users_repository
-from app.services.errors import ConflictError, RateLimitedError, UnauthorizedError
+from app.core.config import settings
+from app.services.errors import (
+    ConflictError,
+    NotFoundError,
+    RateLimitedError,
+    UnauthorizedError,
+)
 
 
 def register(connection: Any, email: str, password: str, *, client_ip: str | None = None) -> str:
@@ -68,3 +74,28 @@ def google_login(
         raise ConflictError("Google account is already registered") from exc
 
     return create_access_token(user_id), email, display_name
+
+
+def demo_login(connection: Any, *, client_ip: str | None = None) -> tuple[str, str]:
+    """Sign in to the shared demo account.
+
+    This exists so somebody reviewing the project can look around without
+    creating an account or owning a Google account. The credentials stay on
+    the server and the browser never sees them: putting them in the
+    frontend bundle would publish a working password, and rotating it would
+    then mean redeploying the frontend.
+
+    It deliberately goes through `login`, so the demo account is metered by
+    the same rate limiter as everyone else rather than becoming an
+    unmetered path into the API.
+    """
+    if not settings.demo_email or not settings.demo_password:
+        raise NotFoundError("demo sign-in is not enabled")
+
+    token = login(
+        connection,
+        settings.demo_email,
+        settings.demo_password,
+        client_ip=client_ip,
+    )
+    return token, settings.demo_email.lower()

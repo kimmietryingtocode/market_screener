@@ -23,6 +23,17 @@ class Settings(BaseSettings):
     # frontend's origin has to be listed here. Comma-separated; empty means
     # no cross-origin access is permitted.
     cors_origins: str = "http://localhost:3000,http://localhost:4173,http://localhost:5173"
+    # Only enable where a reverse proxy really does rewrite X-Forwarded-For
+    # (the production Compose overlay sets it, because Caddy does). On a
+    # directly reachable server a client can forge the header and hand
+    # itself a fresh rate-limit bucket per request.
+    trust_proxy_headers: bool = False
+    # One shared read-only-ish account so a reviewer can look around without
+    # signing up or owning a Google account. Both must be set for the demo
+    # endpoint to exist at all; unset in any environment that should not
+    # offer it.
+    demo_email: str | None = None
+    demo_password: str | None = None
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

@@ -249,3 +249,38 @@ tbody tr:last-child td { border-bottom: 0; }
 .score-why dt { color: #6b7280; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .score-why dd { margin: 0; font-weight: 600; }
 .why-toggle { background: none; border: none; color: #7c3aed; cursor: pointer; font-size: 0.75rem; padding: 0; text-decoration: underline; }
+
+/* Demo entry on the sign-in card. Deliberately quieter than the Google
+   button: it is the fallback for a reviewer, not the primary path. */
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  color: #9ca3af;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e5e7eb;
+}
+.demo-button {
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: #fff;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.demo-button:hover {
+  background: #f9fafb;
+  border-color: #9ca3af;
+}

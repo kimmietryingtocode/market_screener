@@ -84,6 +84,11 @@ services:
       # Caddy, so there is no cross-origin request to permit. Any value here
       # would only widen the surface.
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # Caddy is the only route to this service now, and it rewrites
+      # X-Forwarded-For. Without this every visitor arrives as Caddy's own
+      # address and the auth rate limits meter the whole site in one shared
+      # bucket — ten logins a minute for everybody at once.
+      TRUST_PROXY_HEADERS: "true"
     <<: *logging
     deploy:
       resources:

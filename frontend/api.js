@@ -44,6 +44,12 @@
     return request("/api/v1/auth/google/config");
   }
 
+  // No credentials travel with this: the account lives in the API's
+  // environment, so the demo password is never shipped to a browser.
+  function demoLogin() {
+    return request("/api/v1/auth/demo", { method: "POST" });
+  }
+
   function listPortfolios(token) {
     return request("/api/v1/portfolios", { token });
   }
@@ -107,6 +113,7 @@
 
   window.SignalistApi = {
     createBacktest,
+    demoLogin,
     createPortfolio,
     getBacktest,
     getGoogleConfig,

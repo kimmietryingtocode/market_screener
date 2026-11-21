@@ -35,12 +35,41 @@ Request is the same as register. Response:
 ```json
 {
   "enabled": true,
-  "client_id": "123456789-example.apps.googleusercontent.com"
+  "client_id": "123456789-example.apps.googleusercontent.com",
+  "demo_enabled": true
 }
 ```
 
 The client ID is public OAuth configuration. No client secret is returned or
 used by this sign-in flow.
+
+`demo_enabled` reports whether `POST /api/v1/auth/demo` will work. The login
+screen needs both facts before it can render, and this is the one request it
+already makes, so the flag rides along rather than costing a second round trip.
+
+`POST /api/v1/auth/demo`
+
+No request body. Signs in to a shared demo account so a reviewer can look
+around without registering or owning a Google account. Returns the same
+`AuthResponse` shape as the other sign-in endpoints:
+
+```json
+{
+  "token": "<jwt>",
+  "email": "demo@example.com",
+  "display_name": "Demo"
+}
+```
+
+The credentials live in the API's environment (`DEMO_EMAIL`,
+`DEMO_PASSWORD`) and are never sent to the browser, so the demo is not a
+published password and rotating it needs no frontend change. The endpoint
+goes through the same code path as `POST /api/v1/auth/login`, so it is
+metered by the same rate limiter rather than being an unmetered way into the
+API.
+
+`404` when either variable is unset, so an environment that should not offer
+a demo does not advertise one.
 
 `POST /api/v1/auth/google`
 

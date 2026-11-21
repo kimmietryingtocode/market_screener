@@ -72,10 +72,29 @@ function setAuthStatus(message, { error = "", retry = false, showButton = false 
   setError($("#auth-error"), error);
 }
 
+function setDemoVisible(visible) {
+  $("#demo-button").hidden = !visible;
+  $("#auth-divider").hidden = !visible;
+}
+
 async function mountGoogleSignIn() {
   setAuthStatus("Preparing Google sign-in…");
+
+  let config;
   try {
-    const config = await window.SignalistApi.getGoogleConfig();
+    config = await window.SignalistApi.getGoogleConfig();
+  } catch (error) {
+    setAuthStatus("Sign-in is unavailable.", { error: error.message, retry: true });
+    return;
+  }
+
+  // Shown before Google is attempted, and never hidden by Google failing.
+  // The demo is precisely the way in when Google is misconfigured or
+  // refuses this origin, so folding it into the try block below would hide
+  // the fallback in the one case that needs it.
+  setDemoVisible(Boolean(config.demo_enabled));
+
+  try {
     if (!config.enabled || !config.client_id) {
       throw new Error("Google sign-in is not configured. Add GOOGLE_CLIENT_ID to the root .env and restart the API.");
     }
@@ -88,6 +107,17 @@ async function mountGoogleSignIn() {
     setAuthStatus("", { showButton: true });
   } catch (error) {
     setAuthStatus("Google sign-in is unavailable.", { error: error.message, retry: true });
+  }
+}
+
+async function handleDemoLogin() {
+  setAuthStatus("Opening the demo…");
+  try {
+    const auth = await window.SignalistApi.demoLogin();
+    session = window.SignalistSession.save(auth, "demo");
+    await showApp();
+  } catch (error) {
+    setAuthStatus("The demo could not be opened.", { error: error.message, retry: true, showButton: true });
   }
 }
 
@@ -752,6 +782,7 @@ async function submitBacktest(event) {
 
 $("#current-date").textContent = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
 $("#retry-google").addEventListener("click", mountGoogleSignIn);
+$("#demo-button").addEventListener("click", handleDemoLogin);
 $("#profile-button").addEventListener("click", () => {
   const menu = $("#profile-menu");
   menu.hidden = !menu.hidden;

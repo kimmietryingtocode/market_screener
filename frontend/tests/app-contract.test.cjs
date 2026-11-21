@@ -18,6 +18,7 @@ const test = require("node:test");
 
 const app = fs.readFileSync("app.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const apiClient = fs.readFileSync("api.js", "utf8");
 
 // Blank out comments and the text inside string and template literals, so
 // their contents are never mistaken for code. Written as a scanner rather
@@ -233,4 +234,36 @@ test("the risk and explainability surfaces are wired to real fields", () => {
   // the old one offered Healthcare, which no security had.
   assert.match(app, /function renderSectorTabs/);
   assert.doesNotMatch(html, /data-sector="Healthcare"/);
+});
+
+test("the demo sign-in is wired end to end and survives Google failing", () => {
+  // The demo exists for the case where Google sign-in is unavailable or
+  // refuses this origin, which is exactly when a reviewer needs it. If its
+  // visibility were decided inside the same try block as the Google mount,
+  // a Google failure would hide the fallback too.
+  assert.match(app, /function setDemoVisible/, "app.js must control the demo button's visibility");
+  assert.match(app, /\bdemo_enabled\b/, "app.js never reads demo_enabled from the auth config");
+
+  const visibilityAt = app.indexOf("setDemoVisible(Boolean(config.demo_enabled))");
+  const googleMountAt = app.indexOf("SignalistGoogleAuth.mount");
+  assert.ok(visibilityAt > -1, "the demo button's visibility is never set from the config");
+  assert.ok(
+    visibilityAt < googleMountAt,
+    "the demo button must be revealed before Google is attempted, or a Google " +
+      "failure hides the only remaining way in",
+  );
+
+  assert.match(apiClient, /function demoLogin/, "api.js is missing demoLogin");
+  assert.match(apiClient, /\/api\/v1\/auth\/demo/, "demoLogin must call POST /api/v1/auth/demo");
+  assert.match(apiClient, /^\s*demoLogin,$/m, "demoLogin is defined but never exported on window.SignalistApi");
+
+  // Credentials must stay server-side. A password in the bundle is a
+  // published password, and rotating it would mean redeploying the frontend.
+  for (const file of [app, apiClient]) {
+    assert.doesNotMatch(file, /password\s*:\s*["'`][^"'`]+["'`]/, "a literal password must not ship in frontend code");
+  }
+
+  for (const id of ["demo-button", "auth-divider"]) {
+    assert.match(html, new RegExp(`id="${id}"`), `index.html is missing #${id}`);
+  }
 });

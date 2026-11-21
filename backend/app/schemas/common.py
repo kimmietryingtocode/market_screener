@@ -21,6 +21,10 @@ class GoogleAuthRequest(BaseModel):
 class GoogleAuthConfigResponse(BaseModel):
     enabled: bool
     client_id: str | None = None
+    # Whether POST /api/v1/auth/demo will work. The login screen needs both
+    # facts before it can render, and this is the one request it already
+    # makes, so the flag rides along rather than costing a second round trip.
+    demo_enabled: bool = False
 
 
 class HoldingInput(BaseModel):

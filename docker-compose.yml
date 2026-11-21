@@ -58,6 +58,13 @@ services:
       REDIS_URL: redis://redis:6379
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:4173,http://localhost:5173}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # False here: this service publishes 8081 straight to the host, so a
+      # client could forge X-Forwarded-For and hand itself a fresh
+      # rate-limit bucket. The production overlay turns it on, where Caddy
+      # is the only thing that can reach the backend.
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      DEMO_EMAIL: ${DEMO_EMAIL:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       AI_PROVIDER: ${AI_PROVIDER:-gemini}
       AI_GEMINI_DATA_POLICY: ${AI_GEMINI_DATA_POLICY:-public_only}
       GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}

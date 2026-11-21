@@ -92,6 +92,25 @@ FastAPI verifies the token against `GOOGLE_CLIENT_ID` and returns the same
 application JWT shape as email authentication, including the verified Google
 email and display name.
 
+## Demo sign-in
+
+For a reviewer who has neither an account nor a Google account. There is no
+request body, and nothing to send:
+
+```http
+POST /api/v1/auth/demo
+```
+
+The response is the usual token shape. The account's credentials stay in the
+API's environment (`DEMO_EMAIL`, `DEMO_PASSWORD`); putting them in the
+frontend would publish a working password and make rotating it a frontend
+deploy. `GET /api/v1/auth/google/config` reports `demo_enabled`, so the login
+screen knows whether to offer the button, and the endpoint answers `404`
+where no demo is configured.
+
+The demo account is an ordinary user: it sees only its own portfolios and
+backtests, and it is rate-limited like any other sign-in.
+
 Store the token in the frontend and send it on protected requests:
 
 ```http
