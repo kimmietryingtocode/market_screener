@@ -6,7 +6,7 @@
 # request to grant. CORS_ORIGINS can stay empty in production, and no
 # browser preflight sits in front of the first paint.
 #
-# SITE_ADDRESS is the public hostname (e.g. example.duckdns.org), which makes
+# SITE_ADDRESS is the public hostname (e.g. app.example.com), which makes
 # Caddy obtain and renew a certificate automatically. Set it to :80 to serve
 # plain HTTP, which is how this file is verified locally.
 

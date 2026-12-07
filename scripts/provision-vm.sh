@@ -1,27 +1,25 @@
 #!/usr/bin/env bash
-# Prepare a fresh Ubuntu ARM VM to run the stack. Run it ON the VM:
+# Prepare a fresh Ubuntu VM to run the stack. Run it ON the VM:
 #
 #   curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/provision-vm.sh | bash
 #   # or: scp it over and run `bash provision-vm.sh`
 #
-# Works on any Ubuntu host (OVHcloud, Oracle, Hetzner, a plain VM).
-# Idempotent: re-running it is safe.
+# Works on any Ubuntu host. Idempotent: re-running it is safe.
 #
 # Two firewall specifics are handled below, because each produces a host that
 # looks perfectly healthy while refusing every connection:
 #
-#   1. Some provider images — Oracle Cloud's notably — ship an iptables
-#      INPUT chain that rejects everything except SSH. Where a provider also
-#      has its own cloud-side firewall, opening 80/443 there is necessary but
-#      NOT sufficient: the packet still dies on the host. The rule is removed
-#      only if present, so this is a no-op on images that don't have it.
+#   1. Some provider images ship an iptables INPUT chain that rejects
+#      everything except SSH, so opening the ports anywhere else is not
+#      enough — the packet still dies on the host. The rule is removed only
+#      if it is present, making this a no-op on images that don't have it.
 #   2. iptables rules are not persisted by default, so a reboot silently
 #      reverts them unless iptables-persistent is installed.
 #
-# Providers differ on the cloud-side layer: Oracle and AWS require you to
-# open the ports in a security list or security group as well, while a plain
-# VPS such as OVHcloud's typically has no such layer and the host firewall
-# is the only one.
+# Some providers also put their own firewall in front of the host (a
+# security list or security group), which has to be opened separately. A
+# plain VPS usually has no such layer, and the host firewall below is the
+# only one that matters.
 set -euo pipefail
 
 DATA_DIR="${DATA_DIR:-/srv/fintech}"
@@ -48,10 +46,10 @@ sudo usermod -aG docker "$USER"
 sudo systemctl enable --now docker
 
 echo "==> Opening 80/443 on the host firewall"
-# Both layers. ufw is the friendly front end, but OCI's pre-seeded iptables
-# REJECT rule sits ahead of ufw's chain on these images, so it is removed
-# explicitly. Without this the VCN can be wide open and the port still
-# refuses to connect.
+# Both layers. ufw is the friendly front end, but a pre-seeded REJECT rule
+# can sit ahead of ufw's chain, so it is removed explicitly. Without that,
+# every firewall above the host can be wide open and the port still refuses
+# to connect.
 sudo ufw allow 22/tcp  >/dev/null
 sudo ufw allow 80/tcp  >/dev/null
 sudo ufw allow 443/tcp >/dev/null
@@ -60,7 +58,7 @@ sudo ufw --force enable >/dev/null
 
 if sudo iptables -C INPUT -j REJECT --reject-with icmp-host-prohibited 2>/dev/null; then
 	sudo iptables -D INPUT -j REJECT --reject-with icmp-host-prohibited
-	echo "    removed OCI's catch-all INPUT REJECT rule"
+	echo "    removed the image's catch-all INPUT REJECT rule"
 fi
 for port in 80 443; do
 	sudo iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null \
@@ -92,7 +90,7 @@ echo "  1. Log out and back in (so docker group membership takes effect)."
 echo "  2. Create $DATA_DIR/.env   (see .env.example; set SITE_ADDRESS to your hostname)."
 echo "  3. From your laptop:  scripts/deploy.sh $USER@<this-host>"
 echo
-echo "  If your provider has a cloud-side firewall as well (Oracle security"
-echo "  lists, AWS security groups), open 80 and 443 there too — the host"
-echo "  firewall configured above is only one of the two layers. A plain VPS"
-echo "  such as OVHcloud's usually has no second layer and needs nothing."
+echo "  If your provider puts its own firewall in front of the host (a"
+echo "  security list or security group), open 80 and 443 there too — the"
+echo "  host firewall configured above is only one of the two layers. A"
+echo "  plain VPS usually has no second layer and needs nothing further."

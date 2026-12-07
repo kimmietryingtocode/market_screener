@@ -1,4 +1,4 @@
-# Free-first deployment plan
+# Single-server deployment plan
 
 This is the deployment design for a small invited alpha group (approximately
 5–10 users). The first hosted release is intentionally a single-server
@@ -7,24 +7,27 @@ service, and C++ engine; AI only explains authoritative stored facts.
 
 ## Hosting
 
-- Use one Oracle Cloud Always Free ARM VM (`VM.Standard.A1.Flex`, 2 OCPUs,
-  12 GB RAM) in the home region.
-- Run Ubuntu, Docker Compose, Caddy, FastAPI, the quant service, PostgreSQL 16
-  with pgvector, Redis, workers, the C++ backtest engine, and Ollama on the VM.
-- Use a 50 GB boot volume and a separate 100 GB data volume mounted at
-  `/srv/fintech` for Postgres, screener outputs, backtest artifacts, model data,
-  TLS state, and backups.
-- Use a free DuckDNS hostname and let Caddy obtain and renew HTTPS certificates.
-- Publish only ports 80 and 443. Restrict SSH to the operator IP. Do not expose
-  Postgres, Redis, Ollama, quant, or worker endpoints publicly.
-- Use private OCI Object Storage for encrypted backups. Keep the decryption key
-  outside the VM and outside the bucket.
-- Use GitHub Container Registry for immutable application images and build ARM64
-  images in CI.
+- Use one Ubuntu VPS with at least 4 vCores, 8 GB RAM and 50 GB of disk. That
+  is comfortable for every service except Ollama; running the local model as
+  well wants 12 GB.
+- Run Docker Compose, Caddy, FastAPI, the quant service, PostgreSQL 16 with
+  pgvector, Redis, the workers and the C++ backtest engine on the VM.
+- Keep durable state under `/srv/fintech`: Postgres, screener outputs,
+  backtest artifacts, model data, TLS state and backups.
+- Point a DNS hostname at the VM and let Caddy obtain and renew HTTPS
+  certificates. A hostname is required, not cosmetic — a bare IP cannot be
+  issued a certificate, and Google sign-in only accepts https origins.
+- Publish only ports 80 and 443, via Caddy. Restrict SSH to the operator IP.
+  Do not expose Postgres, Redis, Ollama, quant or worker endpoints publicly;
+  `docker-compose.prod.yml` already withholds their host ports.
+- Keep encrypted backups off the VM, with the decryption key stored outside
+  both the VM and the backup location.
+- Deliberately provider-neutral: `scripts/provision-vm.sh` prepares any
+  Ubuntu host and `scripts/deploy.sh` detects the target's architecture
+  rather than assuming one, so the host can change without a rewrite.
 
-The target is $0/month while the account remains inside free allowances. Free
-capacity, quotas, VM availability, and performance are not guaranteed. Do not
-automatically upgrade to paid resources.
+Do not pick a host whose cheap tier forbids Docker — some providers restrict
+it on their smallest or edge locations, and the entire stack is containers.
 
 ## Application layout
 
@@ -97,9 +100,12 @@ changing embedding providers or models.
 
 ## Release sequence
 
-1. Confirm Always Free ARM capacity before depending on the VM.
-2. Create the VM, data volume, firewall rules, DuckDNS record, and Caddy.
-3. Build and push immutable ARM64 images.
+1. Create the VM, confirm Docker is permitted on that plan and region, and
+   check the actual recurring price rather than an advertised "from" rate.
+2. Run `scripts/provision-vm.sh` on it, point DNS at the VM, and set
+   SITE_ADDRESS so Caddy can obtain a certificate.
+3. Deploy with `scripts/deploy.sh user@host`, which builds for the host's own
+   architecture.
 4. Back up and migrate existing database/artifacts with append-only migrations.
 5. Pull Gemini/Ollama models and run the provider-aware indexer.
 6. Run real acceptance tests for recommendations, stock, chat, and private Ollama
