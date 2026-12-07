@@ -43,9 +43,30 @@ rsync -az --delete \
 	--exclude 'data/backtest/jobs' \
 	./ "$TARGET:$REMOTE_DIR/"
 
+echo "==> Detecting the remote architecture"
+# Asked, not assumed. docker-compose.yml pins an explicit platform per
+# service and defaults to linux/arm64, which is right for the Apple Silicon
+# machines this was developed on and wrong for most rented x86 hosts.
+# Getting it wrong does not fail loudly: Docker builds the whole stack under
+# QEMU emulation instead, so the C++ compile stage crawls and every
+# container runs emulated. An explicit override set in the environment still
+# wins, for cross-building on purpose.
+REMOTE_ARCH=$(ssh "$TARGET" "uname -m" | tr -d '\r')
+case "$REMOTE_ARCH" in
+	x86_64 | amd64) DETECTED_PLATFORM=linux/amd64 ;;
+	aarch64 | arm64) DETECTED_PLATFORM=linux/arm64 ;;
+	*)
+		echo "Unrecognised remote architecture '$REMOTE_ARCH'." >&2
+		echo "Set DOCKER_PLATFORM explicitly and re-run." >&2
+		exit 1
+		;;
+esac
+PLATFORM="${DOCKER_PLATFORM:-$DETECTED_PLATFORM}"
+echo "    remote reports $REMOTE_ARCH, building for $PLATFORM"
+
 echo "==> Building and starting"
 ssh "$TARGET" "cd '$REMOTE_DIR' && \
-	DOCKER_PLATFORM=\${DOCKER_PLATFORM:-linux/arm64} \
+	DOCKER_PLATFORM='$PLATFORM' \
 	docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build"
 
 echo "==> Waiting for readiness"

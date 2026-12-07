@@ -4,16 +4,24 @@
 #   curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/provision-vm.sh | bash
 #   # or: scp it over and run `bash provision-vm.sh`
 #
+# Works on any Ubuntu host (OVHcloud, Oracle, Hetzner, a plain VM).
 # Idempotent: re-running it is safe.
 #
-# Two Oracle Cloud specifics are handled here, because each one produces a
-# host that looks healthy while refusing every connection:
+# Two firewall specifics are handled below, because each produces a host that
+# looks perfectly healthy while refusing every connection:
 #
-#   1. OCI's Ubuntu images ship an iptables INPUT chain that rejects
-#      everything except SSH. Opening 80/443 in the VCN security list is
-#      necessary but NOT sufficient — the packet still dies on the host.
-#   2. Those rules are not persisted by default, so a reboot silently
+#   1. Some provider images — Oracle Cloud's notably — ship an iptables
+#      INPUT chain that rejects everything except SSH. Where a provider also
+#      has its own cloud-side firewall, opening 80/443 there is necessary but
+#      NOT sufficient: the packet still dies on the host. The rule is removed
+#      only if present, so this is a no-op on images that don't have it.
+#   2. iptables rules are not persisted by default, so a reboot silently
 #      reverts them unless iptables-persistent is installed.
+#
+# Providers differ on the cloud-side layer: Oracle and AWS require you to
+# open the ports in a security list or security group as well, while a plain
+# VPS such as OVHcloud's typically has no such layer and the host firewall
+# is the only one.
 set -euo pipefail
 
 DATA_DIR="${DATA_DIR:-/srv/fintech}"
@@ -84,5 +92,7 @@ echo "  1. Log out and back in (so docker group membership takes effect)."
 echo "  2. Create $DATA_DIR/.env   (see .env.example; set SITE_ADDRESS to your hostname)."
 echo "  3. From your laptop:  scripts/deploy.sh $USER@<this-host>"
 echo
-echo "  Reminder: OCI also needs an ingress rule for 80 and 443 in the"
-echo "  subnet's security list. The host firewall above is only one half."
+echo "  If your provider has a cloud-side firewall as well (Oracle security"
+echo "  lists, AWS security groups), open 80 and 443 there too — the host"
+echo "  firewall configured above is only one of the two layers. A plain VPS"
+echo "  such as OVHcloud's usually has no second layer and needs nothing."
