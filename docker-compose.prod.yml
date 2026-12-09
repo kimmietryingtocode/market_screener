@@ -79,6 +79,10 @@ services:
   backend:
     ports: !reset []
     restart: unless-stopped
+    volumes:
+      # Published ranking and FactSet artifacts are durable operator-managed
+      # state. Keep them outside the image so a deploy does not erase them.
+      - ./data/screener:/workspace/data/screener:ro
     environment:
       # Empty on purpose: the frontend is served from this same origin by
       # Caddy, so there is no cross-origin request to permit. Any value here
@@ -120,6 +124,11 @@ services:
           memory: 512M
 
   backtest-worker:
+    volumes:
+      # Backtest job directories contain the engine inputs and diagnostics.
+      # Results are also written to PostgreSQL, but keeping these artifacts
+      # makes failed-run inspection and recovery survive container recreation.
+      - backtest_jobs:/app/data/backtest/jobs
     <<: *logging
     deploy:
       resources:
@@ -136,3 +145,4 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  backtest_jobs:

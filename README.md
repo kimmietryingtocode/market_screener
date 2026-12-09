@@ -247,3 +247,30 @@ docker compose run --rm analysis-worker python /workspace/worker/index_ai_docume
 Use `AI_PROVIDER=ollama` and `docker compose --profile ollama up --build` for
 fully local/private analysis. Never commit `.env` or an API key. Re-run the
 indexer after changing the embedding provider or model.
+
+## Production deployment
+
+The production branch uses one Ubuntu host with Docker Compose and Caddy. It
+publishes only HTTPS and keeps PostgreSQL, Redis, the quant service, workers,
+and Ollama on the private Docker network.
+
+On a fresh host, run `scripts/provision-vm.sh`, point a DNS hostname at the
+server, then create `/srv/fintech/.env` from `.env.example`. Set real values
+for `POSTGRES_PASSWORD`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_API_KEY`,
+and `SITE_ADDRESS`. `SITE_ADDRESS` must be a hostname,
+not a bare IP or `:80`, so Caddy and Google sign-in can use HTTPS.
+
+Deploy from the repository with:
+
+```bash
+scripts/deploy.sh ubuntu@your-hostname
+```
+
+The deploy script validates the environment, preserves the remote `data/`
+directory, detects the host architecture, builds the images, runs migrations,
+and waits for backend readiness. Add `--profile ollama` to the Compose command
+on the server when private backtest analysis is enabled, then pull
+`qwen3:4b` and `nomic-embed-text:v1.5` inside the Ollama container. Gemini is
+for public-data reports only when `AI_GEMINI_DATA_POLICY=public_only`. Copy
+published screener artifacts into `/srv/fintech/data/screener` before running
+the AI indexer. The deploy sync intentionally preserves that directory.

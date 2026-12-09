@@ -29,19 +29,30 @@ ssh "$TARGET" "command -v docker >/dev/null || { echo 'docker is not installed o
 		echo 'Generate one there first:' >&2
 		echo '  python3 scripts/generate_env.py   # then set SITE_ADDRESS, ACME_EMAIL, GOOGLE_CLIENT_ID, GOOGLE_API_KEY' >&2
 		exit 1
-	fi"
+	fi
+	mkdir -p '$REMOTE_DIR/data/screener'
+"
 
 echo "==> Syncing source to $TARGET:$REMOTE_DIR"
 # --exclude .env is the important one: the remote file is the real one.
+# Keep runtime data out of this destructive sync. It is durable state owned by
+# the server, not source code, and must never be removed by a laptop deploy.
 rsync -az --delete \
 	--exclude '.git' \
 	--exclude '.env' \
+	--exclude 'data' \
+	--exclude 'reports' \
+	--exclude 'graphify-out' \
+	--exclude '.DS_Store' \
 	--exclude '__pycache__' \
 	--exclude '.pytest_cache' \
 	--exclude 'node_modules' \
 	--exclude 'backtest/build' \
 	--exclude 'data/backtest/jobs' \
 	./ "$TARGET:$REMOTE_DIR/"
+
+echo "==> Validating the production environment"
+ssh "$TARGET" "cd '$REMOTE_DIR' && python3 scripts/check-production-env.py .env"
 
 echo "==> Detecting the remote architecture"
 # Asked, not assumed. docker-compose.yml pins an explicit platform per
@@ -74,7 +85,7 @@ echo "==> Waiting for readiness"
 # so a deploy that starts but cannot see its database fails here rather than
 # looking successful.
 for attempt in $(seq 1 30); do
-	if ssh "$TARGET" "curl -fsS -o /dev/null http://localhost/readyz" 2>/dev/null; then
+	if ssh "$TARGET" "cd '$REMOTE_DIR' && docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T caddy wget -qO- http://backend:8081/readyz >/dev/null" 2>/dev/null; then
 		echo "==> Ready"
 		ssh "$TARGET" "cd '$REMOTE_DIR' && docker compose -f docker-compose.yml -f docker-compose.prod.yml ps"
 		exit 0
