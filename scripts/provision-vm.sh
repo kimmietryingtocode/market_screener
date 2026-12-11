@@ -23,6 +23,7 @@
 set -euo pipefail
 
 DATA_DIR="${DATA_DIR:-/srv/fintech}"
+DEPLOY_USER="${SUDO_USER:-${USER:-ubuntu}}"
 
 echo "==> System packages"
 sudo apt-get update -qq
@@ -42,7 +43,7 @@ https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_C
 	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
 		docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 fi
-sudo usermod -aG docker "$USER"
+sudo usermod -aG docker "$DEPLOY_USER"
 sudo systemctl enable --now docker
 
 echo "==> Opening 80/443 on the host firewall"
@@ -82,13 +83,13 @@ fi
 
 echo "==> Data directory at $DATA_DIR"
 sudo mkdir -p "$DATA_DIR"
-sudo chown "$(id -u):$(id -g)" "$DATA_DIR"
+sudo chown "$DEPLOY_USER:$DEPLOY_USER" "$DATA_DIR"
 
 echo
 echo "==> Done. Remaining steps:"
 echo "  1. Log out and back in (so docker group membership takes effect)."
 echo "  2. Create $DATA_DIR/.env   (see .env.example; set SITE_ADDRESS to your hostname)."
-echo "  3. From your laptop:  scripts/deploy.sh $USER@<this-host>"
+echo "  3. From your laptop:  scripts/deploy.sh $DEPLOY_USER@<this-host>"
 echo
 echo "  If your provider puts its own firewall in front of the host (a"
 echo "  security list or security group), open 80 and 443 there too — the"
