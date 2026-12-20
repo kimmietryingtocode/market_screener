@@ -224,9 +224,65 @@ tbody tr:last-child td { border-bottom: 0; }
   .auth-card { padding: 32px 22px; }
   .dashboard { padding-top: 28px; }
   .primary-nav__inner { gap: 20px; overflow-x: auto; }
-  .card-header, .portfolio-content, .backtest-sidebar, .backtest-results { padding-left: 18px; padding-right: 18px; }
+  .card-header, .portfolio-content, .backtest-sidebar, .backtest-results { min-width: 0; padding-left: 18px; padding-right: 18px; }
+  .card-header { align-items: flex-start; flex-wrap: wrap; }
+  .card-header > * { min-width: 0; }
+  .rankings-header > div:last-child { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .rankings-header .secondary-button { flex: 0 1 auto; }
   .portfolio-summary, .result-header, .chart-heading { align-items: flex-start; flex-direction: column; }
+  .portfolio-summary > * { min-width: 0; max-width: 100%; }
+  .portfolio-summary .secondary-button { width: 100%; }
+  .position-chips > span { min-width: 0; flex: 1 1 calc(50% - 8px); justify-content: space-between; }
+  .position-chips > span strong { min-width: 0; overflow-wrap: anywhere; }
   .sector-tabs { padding-left: 18px; padding-right: 18px; }
+  .table-wrap { overflow-x: visible; }
+  .table-wrap table { display: block; }
+  .table-wrap thead { display: none; }
+  .table-wrap tbody { display: grid; gap: 10px; padding: 12px 18px; }
+  .table-wrap tbody tr:not(.score-why-row) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "rank company score"
+      "factset factset factset"
+      "actions actions actions";
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+  }
+  .table-wrap tbody tr:not(.score-why-row) td {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .table-wrap tbody tr:not(.score-why-row) td:nth-child(1) { grid-area: rank; }
+  .table-wrap tbody tr:not(.score-why-row) td:nth-child(2) { grid-area: company; }
+  .table-wrap tbody tr:not(.score-why-row) td:nth-child(3) { grid-area: score; }
+  .table-wrap tbody tr:not(.score-why-row) td:nth-child(4) { grid-area: factset; }
+  .table-wrap tbody tr:not(.score-why-row) td:nth-child(5) {
+    grid-area: actions;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .table-wrap tbody tr.empty-row { display: block; padding: 0; border: 0; background: transparent; }
+  .table-wrap tbody tr.empty-row td { display: block; padding: 38px 18px; }
+  .table-wrap .company-cell { min-width: 0; align-items: flex-start; }
+  .table-wrap .company-cell > div { min-width: 0; }
+  .table-wrap .company-cell small { max-width: none; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; white-space: normal; }
+  .table-wrap .factset-badge { max-width: 100%; }
+  .table-wrap .row-action { min-height: 32px; padding: 0 9px; font-size: 9px; }
+  .table-wrap .score-why-row { display: block; }
+  .table-wrap .score-why-row td { display: block; padding: 0 12px 12px; border: 0; white-space: normal; }
+  .table-wrap .score-why-row .score-why { border-radius: 0 0 10px 10px; }
+  .factset-intake { grid-template-columns: 1fr; }
+  .factset-intake > * { grid-column: 1 / -1; width: 100%; }
+  .factset-intake .file-picker, .factset-intake button { justify-content: center; }
   .form-grid, .metric-grid { grid-template-columns: 1fr; }
   .run-parameters { grid-template-columns: 1fr 1fr; }
   th, td { padding: 12px 14px; }

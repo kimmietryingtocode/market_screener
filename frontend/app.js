@@ -281,7 +281,7 @@ function renderRankings(sector = "All") {
   const rows = sector === "All" ? rankingData : rankingData.filter((stock) => stock.sector === sector);
   if (!rows.length) {
     const message = rankingData.length ? `No published rankings for ${sector}.` : "No rankings have been published yet.";
-    rankingRows.innerHTML = `<tr><td class="empty-table" colspan="5">${escapeHtml(message)}</td></tr>`;
+    rankingRows.innerHTML = `<tr class="empty-row"><td class="empty-table" colspan="5">${escapeHtml(message)}</td></tr>`;
     return;
   }
   rankingRows.innerHTML = rows.map((stock) => `
@@ -314,7 +314,7 @@ async function loadRankings() {
   $("#ranking-status").textContent = "Loading rankings…";
   $("#ranking-count").textContent = "";
   $("#retry-rankings").hidden = true;
-  rankingRows.innerHTML = '<tr><td class="empty-table" colspan="5">Loading rankings…</td></tr>';
+  rankingRows.innerHTML = '<tr class="empty-row"><td class="empty-table" colspan="5">Loading rankings…</td></tr>';
   try {
     const entries = await window.SignalistApi.getRankings();
     setRankingEntries(entries);
@@ -330,7 +330,7 @@ async function loadRankings() {
     rankingData = [];
     $("#ranking-version").textContent = "Step 1 · Recommendations unavailable";
     $("#ranking-status").textContent = error.message;
-    rankingRows.innerHTML = '<tr><td class="empty-table" colspan="5">Recommendations could not be loaded. Your portfolio and backtests are still available.</td></tr>';
+    rankingRows.innerHTML = '<tr class="empty-row"><td class="empty-table" colspan="5">Recommendations could not be loaded. Your portfolio and backtests are still available.</td></tr>';
     $("#retry-rankings").hidden = false;
   }
 }
